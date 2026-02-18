@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Whistle Counter</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: #1a1a2e;
+    font-family: 'Nunito', sans-serif;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(1.5rem, 5vw, 3rem) clamp(1rem, 5vw, 2rem);
+    gap: clamp(1.5rem, 4vh, 2.5rem);
+  }
+
+  h1 {
+    font-size: clamp(1.2rem, 4vw, 1.6rem);
+    font-weight: 700;
+    color: #a0a8c8;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .count-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .count {
+    font-size: clamp(7rem, 30vw, 12rem);
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    transition: transform 0.12s ease, color 0.12s ease;
+    user-select: none;
+  }
+
+  .count.pop {
+    transform: scale(1.2);
+    color: #f0a500;
+  }
+
+  .count-label {
+    font-size: clamp(0.85rem, 2.5vw, 1rem);
+    color: #6b7299;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .vol-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .vol-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: clamp(0.7rem, 2vw, 0.8rem);
+    color: #6b7299;
+  }
+
+  .vol-bar-container {
+    position: relative;
+  }
+
+  .vol-bar-bg {
+    width: 100%;
+    height: clamp(10px, 2.5vw, 14px);
+    background: #2a2a4a;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .vol-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #4f8ef7, #f0a500);
+    transition: width 0.05s ease-out;
+  }
+
+  .vol-bar-fill.hot {
+    background: linear-gradient(90deg, #f0a500, #e05555);
+  }
+
+  .threshold-marker {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 3px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .sens-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: clamp(0.75rem, 2.2vw, 0.85rem);
+    color: #6b7299;
+  }
+
+  .sens-row label { white-space: nowrap; }
+
+  input[type=range] {
+    flex: 1;
+    accent-color: #f0a500;
+    cursor: pointer;
+  }
+
+  .sens-val {
+    color: #f0a500;
+    font-weight: 700;
+    min-width: 2.5ch;
+    text-align: right;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #2a2a4a;
+    border-radius: 99px;
+    padding: 0.45rem 1.1rem;
+    font-size: clamp(0.78rem, 2.2vw, 0.88rem);
+    color: #a0a8c8;
+  }
+
+  .dot-ind {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #3a3a6a;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .dot-ind.on   { background: #4caf50; animation: blink 1.2s ease-in-out infinite; }
+  .dot-ind.hot  { background: #f0a500; animation: blink 0.35s ease-in-out infinite; }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+  .btn-row {
+    display: flex;
+    gap: clamp(0.75rem, 3vw, 1.2rem);
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: clamp(1rem, 3.5vh, 1.3rem) 1rem;
+    border: none;
+    border-radius: clamp(14px, 4vw, 20px);
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(1rem, 3.5vw, 1.15rem);
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.2s;
+  }
+
+  .btn:active { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  #startBtn { background: #f0a500; color: #1a1a2e; }
+  #stopBtn  { background: #2a2a4a; color: #e05555; border: 2px solid #e05555; }
+
+  .dots-wrap {
+    display: flex;
+    gap: clamp(0.4rem, 1.5vw, 0.6rem);
+    flex-wrap: wrap;
+    justify-content: center;
+    min-height: 18px;
+  }
+
+  .w-dot {
+    width: clamp(12px, 3.5vw, 18px);
+    height: clamp(12px, 3.5vw, 18px);
+    border-radius: 50%;
+    background: #f0a500;
+    box-shadow: 0 0 8px rgba(240,165,0,0.6);
+    animation: dotpop 0.25s ease-out;
+  }
+  @keyframes dotpop { 0%{transform:scale(0)} 60%{transform:scale(1.4)} 100%{transform:scale(1)} }
+
+  .hint {
+    font-size: clamp(0.65rem, 1.8vw, 0.75rem);
+    color: #4a4a7a;
+    text-align: center;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <h1>🍲 Whistle Counter</h1>
+
+  <div class="count-wrap">
+    <div class="count" id="count">0</div>
+    <div class="count-label">whistles</div>
+  </div>
+
+  <div class="dots-wrap" id="dotsWrap"></div>
+
+  <div class="vol-wrap">
+    <div class="vol-row">
+      <span>Mic level</span>
+      <span id="volNum">0.0</span>
+    </div>
+    <div class="vol-bar-container">
+      <div class="vol-bar-bg">
+        <div class="vol-bar-fill" id="volFill"></div>
+      </div>
+      <div class="threshold-marker" id="tMarker"></div>
+    </div>
+  </div>
+
+  <div class="sens-row">
+    <label for="sens">Threshold:</label>
+    <input type="range" id="sens" min="2" max="40" value="8">
+    <span class="sens-val" id="sensVal">8</span>
+  </div>
+
+  <div class="status-pill">
+    <div class="dot-ind" id="dotInd"></div>
+    <span id="statusText">Press Start to begin</span>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn" id="startBtn">▶ Start</button>
+    <button class="btn" id="stopBtn" disabled>⏹ Stop</button>
+  </div>
+
+  <div class="hint">
+    Whistle must last 2–10 seconds to be counted.<br>
+    Adjust threshold so the bar crosses the white line only during a whistle.
+  </div>
+
+</div>
+<script>
+  let audioCtx = null, analyser = null, source = null, stream = null;
+  let running = false, rafId = null;
+  let count = 0;
+
+  // Detection state
+  let inWhistle    = false;
+  let whistleStart = 0;
+  let quietFrames  = 0;
+
+  const QUIET_TO_END  = 18;    // ~0.3s of silence ends whistle
+  const MIN_MS        = 2000;  // minimum whistle duration
+  const MAX_MS        = 10000; // maximum whistle duration
+  const MIN_GAP_MS    = 1500;  // cooldown between whistles
+  let lastEndTime     = 0;
+
+  const countEl   = document.getElementById('count');
+  const dotsWrap  = document.getElementById('dotsWrap');
+  const volFill   = document.getElementById('volFill');
+  const volNum    = document.getElementById('volNum');
+  const sens      = document.getElementById('sens');
+  const sensVal   = document.getElementById('sensVal');
+  const statusEl  = document.getElementById('statusText');
+  const dotInd    = document.getElementById('dotInd');
+  const startBtn  = document.getElementById('startBtn');
+  const stopBtn   = document.getElementById('stopBtn');
+  const tMarker   = document.getElementById('tMarker');
+
+  sens.addEventListener('input', () => {
+    sensVal.textContent = sens.value;
+    tMarker.style.left = (parseInt(sens.value) / 40 * 100) + '%';
+  });
+  tMarker.style.left = (parseInt(sens.value) / 40 * 100) + '%';
+
+  startBtn.addEventListener('click', async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.55;
+      source = audioCtx.createMediaStreamSource(stream);
+      source.connect(analyser);
+      running = true;
+      inWhistle = false;
+      quietFrames = 0;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      dotInd.className = 'dot-ind on';
+      statusEl.textContent = 'Listening…';
+      loop();
+    } catch(e) {
+      statusEl.textContent = 'Mic access denied — please allow microphone.';
+    }
+  });
+
+  stopBtn.addEventListener('click', stopAll);
+
+  function stopAll() {
+    running = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    if (audioCtx) audioCtx.close();
+    stream = null; audioCtx = null; analyser = null; source = null;
+    // Count any whistle in progress
+    if (inWhistle) {
+      const dur = Date.now() - whistleStart;
+      if (dur >= MIN_MS) addCount();
+      inWhistle = false;
+    }
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    dotInd.className = 'dot-ind';
+    volFill.style.width = '0%';
+    volNum.textContent = '0.0';
+    statusEl.textContent = 'Stopped.';
+  }
+
+  function loop() {
+    if (!running) return;
+
+    const buf = analyser.frequencyBinCount;
+    const fd  = new Uint8Array(buf);
+    analyser.getByteFrequencyData(fd);
+
+    // Average frequency magnitude (0-255 scale) - much more sensitive than time-domain RMS
+    let sum = 0;
+    for (let i = 0; i < buf; i++) sum += fd[i];
+    const avg = sum / buf;
+
+    // Meter: scale so avg of 20 fills bar to ~65%
+    const pct = Math.min(100, (avg / 30) * 100);
+    volFill.style.width = pct + '%';
+    volNum.textContent = avg.toFixed(1);
+
+    const threshold = parseInt(sens.value);
+    const isLoud = avg >= threshold;
+    const now = Date.now();
+
+    if (isLoud) {
+      quietFrames = 0;
+      volFill.classList.add('hot');
+
+      if (!inWhistle && (now - lastEndTime) > MIN_GAP_MS) {
+        inWhistle    = true;
+        whistleStart = now;
+        dotInd.className = 'dot-ind hot';
+        statusEl.textContent = 'Holding… (needs 2s)';
+      }
+
+      // Auto-end at max duration
+      if (inWhistle && (now - whistleStart) >= MAX_MS) {
+        addCount();
+        inWhistle   = false;
+        lastEndTime = now;
+        dotInd.className = 'dot-ind on';
+      }
+
+    } else {
+      volFill.classList.remove('hot');
+
+      if (inWhistle) {
+        quietFrames++;
+        if (quietFrames >= QUIET_TO_END) {
+          const dur = now - whistleStart;
+          if (dur >= MIN_MS) {
+            addCount();
+          } else {
+            setStatus(`Too short (${(dur/1000).toFixed(1)}s) — ignored`, 1800);
+          }
+          inWhistle   = false;
+          lastEndTime = now;
+          quietFrames = 0;
+          dotInd.className = 'dot-ind on';
+        }
+      }
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  let statusTimer = null;
+  function setStatus(msg, revertMs) {
+    statusEl.textContent = msg;
+    if (statusTimer) clearTimeout(statusTimer);
+    if (revertMs) {
+      statusTimer = setTimeout(() => {
+        if (running) statusEl.textContent = 'Listening…';
+      }, revertMs);
+    }
+  }
+
+  function addCount() {
+    count++;
+    countEl.textContent = count;
+    countEl.classList.add('pop');
+    setTimeout(() => countEl.classList.remove('pop'), 200);
+
+    const dot = document.createElement('div');
+    dot.className = 'w-dot';
+    dotsWrap.appendChild(dot);
+
+    setStatus(`Whistle #${count} counted ✅`, 2000);
+  }
+</script>
+</body>
+</html>
